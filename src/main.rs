@@ -25,12 +25,15 @@ struct PackedValue {
 }
 
 impl BlockPos {
-    pub fn pack(&self) -> i64 {
-        let mut packed = 0;
-        packed |= (self.x as i64 & constants::BITS_X).wrapping_shl(constants::BIT_SHIFT_X);
-        packed |= self.y as i64 & constants::BITS_Y;
-        packed |= (self.z as i64 & constants::BITS_Z).wrapping_shl(constants::BIT_SHIFT_Z);
-        packed
+    pub fn pack(&self, format: constants::PackedFormat) -> i64 {
+        format.pack(self.x, self.y, self.z)
+    }
+
+    pub fn unpack(packed: i64, format: constants::PackedFormat) -> Self {
+        let x = format.get_x(packed);
+        let y = format.get_y(packed);
+        let z = format.get_z(packed);
+        Self { x, y, z }
     }
 }
 
@@ -40,26 +43,17 @@ impl Display for BlockPos {
     }
 }
 
-impl From<i64> for BlockPos {
-    fn from(value: i64) -> Self {
-        let x = (value << (64 - (constants::BIT_SHIFT_X as i64) - constants::SIZE_BITS_X)
-            >> (64 - constants::SIZE_BITS_X)) as i32;
-        let y = (value << (64 - constants::SIZE_BITS_Y) >> (64 - constants::SIZE_BITS_Y)) as i32;
-        let z = (value << (64 - (constants::BIT_SHIFT_Z as i64) - constants::SIZE_BITS_Z)
-            >> (64 - constants::SIZE_BITS_Z)) as i32;
-
-        Self { x, y, z }
-    }
-}
-
 fn main() {
     let mode = Mode::parse();
     match mode {
         Mode::Unpack(packed) => {
-            println!("{}", BlockPos::from(packed.value))
+            println!(
+                "{}",
+                BlockPos::unpack(packed.value, constants::PackedFormat::Modern)
+            )
         }
         Mode::Pack(pos) => {
-            println!("{}", pos.pack())
+            println!("{}", pos.pack(constants::PackedFormat::Modern))
         }
     }
 }
